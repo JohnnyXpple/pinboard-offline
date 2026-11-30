@@ -159,6 +159,25 @@ function toast(msg) {
   setTimeout(() => { el.remove(); }, 2500);
 }
 
+const DEFAULT_TOUCHBINDS = {
+  pinchZoom: true,
+  twoFingerPan: true,
+  doubleTapNote: true,
+  singleFingerHandPan: true,
+};
+
+function getTouchBinds() {
+  try {
+    return { ...DEFAULT_TOUCHBINDS, ...JSON.parse(localStorage.getItem("pinboard_touchbinds_v1") || "{}") };
+  } catch {
+    return { ...DEFAULT_TOUCHBINDS };
+  }
+}
+
+function saveTouchBinds(tb) {
+  localStorage.setItem("pinboard_touchbinds_v1", JSON.stringify(tb));
+}
+
 function applyTheme(settings) {
   const theme = settings.theme || "indigo-saffron";
   const mode = settings.color_mode || "dark";
@@ -167,6 +186,13 @@ function applyTheme(settings) {
   document.documentElement.classList.toggle("dark", mode === "dark");
   document.documentElement.classList.toggle("light", mode !== "dark");
   document.documentElement.style.colorScheme = mode === "dark" ? "dark" : "light";
+  document.body.style.backgroundColor = "var(--background)";
+  document.body.style.color = "var(--foreground)";
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+    if (bg) metaTheme.setAttribute("content", bg);
+  }
 }
 
 function navigate(path) {
@@ -221,7 +247,7 @@ function renderSidebar() {
   const isBoards = path === "/boards" || path.startsWith("/boards/");
   const isProjects = path === "/projects" || path.startsWith("/projects/");
   const isFiles = path === "/files";
-  const isSettings = path === "/settings";
+  const isSettings = path === "/settings" || path === "/shortcuts";
   const c = state.sidebarCollapsed;
 
   const navBtn = (active, icon, label, href) => `
@@ -693,6 +719,14 @@ function renderSettings() {
           </div>
         </div>
 
+        <div class="rounded-xl border border-border bg-card p-6 flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold">Shortcuts &amp; TouchBinds</h2>
+            <p class="text-sm text-muted-foreground">Configure pinch-to-zoom, two-finger pan, and touch gestures for the canvas board.</p>
+          </div>
+          <button data-nav="/shortcuts" class="shrink-0 rounded-lg border border-border px-3.5 py-2 text-sm font-medium hover:bg-accent cursor-pointer">TouchBinds</button>
+        </div>
+
         <div class="rounded-xl border border-border bg-card p-6 space-y-5">
           <div class="flex items-center gap-4">
             <div class="flex size-14 items-center justify-center rounded-full bg-muted text-lg font-semibold">${esc(initials)}</div>
@@ -726,6 +760,59 @@ function renderSettings() {
               Import backup (.json)
               <input id="import-backup-input" type="file" accept=".json,application/json" class="hidden" />
             </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+function renderShortcuts() {
+  const tb = getTouchBinds();
+  const toggleRow = (id, title, desc, checked) => `
+    <label class="flex items-center justify-between gap-4 rounded-lg border border-border p-4 cursor-pointer hover:bg-accent/30">
+      <div class="min-w-0">
+        <div class="text-sm font-semibold">${esc(title)}</div>
+        <div class="text-xs text-muted-foreground">${esc(desc)}</div>
+      </div>
+      <input id="${id}" type="checkbox" ${checked ? "checked" : ""} class="size-5 shrink-0 accent-primary cursor-pointer" />
+    </label>
+  `;
+  const refRow = (gesture, action) => `
+    <div class="flex items-center justify-between gap-4 py-2.5 text-sm">
+      <span class="text-muted-foreground">${esc(action)}</span>
+      <span class="shrink-0 rounded border border-border bg-muted px-2.5 py-0.5 text-xs font-medium">${esc(gesture)}</span>
+    </div>
+  `;
+  return `
+    <div class="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-10">
+      <div class="mx-auto max-w-3xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <button data-nav="/settings" class="mb-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">${ICONS.back} Back to Settings</button>
+            <h1 class="text-2xl font-bold tracking-tight">iOS TouchBinds</h1>
+            <p class="text-sm text-muted-foreground">Touch gestures for the PinBoard canvas and mobile editor.</p>
+          </div>
+          <button id="reset-touchbinds-btn" class="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent cursor-pointer">Reset defaults</button>
+        </div>
+
+        <div class="rounded-xl border border-border bg-card p-5 space-y-3">
+          <h2 class="text-base font-semibold">Canvas Touch Gestures</h2>
+          ${toggleRow("tb-pinch-zoom", "Pinch to Zoom", "Use two fingers to pinch in/out on the canvas board (10% - 400%).", tb.pinchZoom)}
+          ${toggleRow("tb-two-finger-pan", "Two-Finger Pan", "Drag with two fingers anywhere on the canvas to pan even while drawing.", tb.twoFingerPan)}
+          ${toggleRow("tb-double-tap", "Double-Tap Note Action", "Double-tap empty canvas to add a sticky note, or double-tap a note to edit it.", tb.doubleTapNote)}
+          ${toggleRow("tb-single-pan", "Single-Finger Pan (Hand Tool)", "Drag with one finger when the Hand tool is active.", tb.singleFingerHandPan)}
+        </div>
+
+        <div class="rounded-xl border border-border bg-card p-5 space-y-2">
+          <h2 class="text-base font-semibold mb-2">iPhone Gesture Guide</h2>
+          <div class="divide-y divide-border">
+            ${refRow("2-Finger Pinch", "Zoom canvas in & out")}
+            ${refRow("2-Finger Drag", "Pan around canvas")}
+            ${refRow("Double-Tap", "Add or edit sticky note")}
+            ${refRow("Tap Note -> Drag Dot", "Connect two notes with an arrow")}
+            ${refRow("1-Finger Drag (Pen)", "Sketch ink / highlighter / marker")}
           </div>
         </div>
       </div>
@@ -1035,6 +1122,7 @@ function render() {
   else if (path.startsWith("/projects/")) mainHtml = renderProjectVault();
   else if (path === "/files") mainHtml = renderFilesList();
   else if (path === "/settings") mainHtml = renderSettings();
+  else if (path === "/shortcuts") mainHtml = renderShortcuts();
   else mainHtml = renderHome();
 
   app.innerHTML = `${renderSidebar()}<main class="ios-safe-top min-w-0 w-full flex-1 overflow-hidden bg-background">${mainHtml}</main>${renderMobileTabBar()}`;
@@ -1324,6 +1412,17 @@ function wireEvents() {
     };
   }
 
+  const tbPinch = document.getElementById("tb-pinch-zoom");
+  if (tbPinch) tbPinch.onchange = () => { const tb = getTouchBinds(); tb.pinchZoom = tbPinch.checked; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbTwoPan = document.getElementById("tb-two-finger-pan");
+  if (tbTwoPan) tbTwoPan.onchange = () => { const tb = getTouchBinds(); tb.twoFingerPan = tbTwoPan.checked; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbDouble = document.getElementById("tb-double-tap");
+  if (tbDouble) tbDouble.onchange = () => { const tb = getTouchBinds(); tb.doubleTapNote = tbDouble.checked; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbSinglePan = document.getElementById("tb-single-pan");
+  if (tbSinglePan) tbSinglePan.onchange = () => { const tb = getTouchBinds(); tb.singleFingerHandPan = tbSinglePan.checked; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const resetTb = document.getElementById("reset-touchbinds-btn");
+  if (resetTb) resetTb.onclick = () => { saveTouchBinds({ ...DEFAULT_TOUCHBINDS }); render(); toast("TouchBinds reset"); };
+
   wireProjectVaultEvents();
   wireBoardEvents();
 }
@@ -1440,6 +1539,83 @@ function wireBoardEvents() {
   const b = state.activeBoard;
   const vp = document.getElementById("board-viewport");
   if (!b || !vp) return;
+
+  // Multi-touch Pinch-to-Zoom & Two-Finger Pan for iOS
+  let gestureActive = false;
+  let gDist0 = 0, gZoom0 = 100, gMidX0 = 0, gMidY0 = 0, gPanX0 = 0, gPanY0 = 0;
+  let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+
+  vp.addEventListener("touchstart", (e) => {
+    const tb = getTouchBinds();
+    if (e.touches.length === 2 && (tb.pinchZoom || tb.twoFingerPan)) {
+      e.preventDefault();
+      gestureActive = true;
+      const t0 = e.touches[0], t1 = e.touches[1];
+      gDist0 = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+      gMidX0 = (t0.clientX + t1.clientX) / 2;
+      gMidY0 = (t0.clientY + t1.clientY) / 2;
+      gZoom0 = b.zoom || 100;
+      gPanX0 = b.pan_x || 0;
+      gPanY0 = b.pan_y || 0;
+    }
+  }, { passive: false });
+
+  vp.addEventListener("touchmove", (e) => {
+    if (!gestureActive || e.touches.length !== 2) return;
+    const tb = getTouchBinds();
+    if (!tb.pinchZoom && !tb.twoFingerPan) return;
+    e.preventDefault();
+    const t0 = e.touches[0], t1 = e.touches[1];
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    const midX = (t0.clientX + t1.clientX) / 2;
+    const midY = (t0.clientY + t1.clientY) / 2;
+    const rect = vp.getBoundingClientRect();
+
+    let nextZoom = gZoom0;
+    if (tb.pinchZoom) {
+      nextZoom = Math.max(10, Math.min(400, gZoom0 * (dist / gDist0)));
+    }
+    const s0 = gZoom0 / 100;
+    const s1 = nextZoom / 100;
+    const originX = gMidX0 - rect.left;
+    const originY = gMidY0 - rect.top;
+
+    if (tb.pinchZoom) {
+      b.zoom = Math.round(nextZoom);
+      b.pan_x = Math.round(originX - ((originX - gPanX0) / s0) * s1 + (tb.twoFingerPan ? (midX - gMidX0) : 0));
+      b.pan_y = Math.round(originY - ((originY - gPanY0) / s0) * s1 + (tb.twoFingerPan ? (midY - gMidY0) : 0));
+    } else if (tb.twoFingerPan) {
+      b.pan_x = Math.round(gPanX0 + (midX - gMidX0));
+      b.pan_y = Math.round(gPanY0 + (midY - gMidY0));
+    }
+
+    const world = document.getElementById("board-world");
+    if (world) world.style.transform = `translate(${b.pan_x}px, ${b.pan_y}px) scale(${(b.zoom || 100) / 100})`;
+    const zLbl = document.getElementById("board-zoom-reset");
+    if (zLbl) zLbl.textContent = `${Math.round(b.zoom || 100)}%`;
+  }, { passive: false });
+
+  vp.addEventListener("touchend", (e) => {
+    if (gestureActive && e.touches.length < 2) {
+      gestureActive = false;
+      scheduleBoardSave();
+      return;
+    }
+    const tb = getTouchBinds();
+    if (tb.doubleTapNote && e.touches.length === 0 && e.changedTouches.length === 1) {
+      if (e.target.closest("button") || e.target.closest("a") || e.target.closest("input")) return;
+      const t = e.changedTouches[0];
+      const now = Date.now();
+      if (now - lastTapTime < 300 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 32) {
+        lastTapTime = 0;
+        vp.ondblclick({ target: e.target, clientX: t.clientX, clientY: t.clientY });
+      } else {
+        lastTapTime = now;
+        lastTapX = t.clientX;
+        lastTapY = t.clientY;
+      }
+    }
+  });
 
   document.querySelectorAll("[data-board-tool]").forEach((btn) => {
     btn.onclick = () => { state.boardTool = btn.dataset.boardTool; render(); };

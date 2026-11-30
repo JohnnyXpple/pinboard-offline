@@ -162,6 +162,24 @@ function toast(msg) {
   setTimeout(() => { el.remove(); }, 2500);
 }
 
+const DEFAULT_KEYBINDS = {
+  ctrlScrollZoom: true,
+  spacePan: true,
+  ctrlSaveIde: true,
+};
+
+function getKeybinds() {
+  try {
+    return { ...DEFAULT_KEYBINDS, ...JSON.parse(localStorage.getItem("pinboard_keybinds_v1") || "{}") };
+  } catch {
+    return { ...DEFAULT_KEYBINDS };
+  }
+}
+
+function saveKeybinds(kb) {
+  localStorage.setItem("pinboard_keybinds_v1", JSON.stringify(kb));
+}
+
 function applyTheme(settings) {
   const theme = settings.theme || "indigo-saffron";
   const mode = settings.color_mode || "dark";
@@ -170,6 +188,8 @@ function applyTheme(settings) {
   document.documentElement.classList.toggle("dark", mode === "dark");
   document.documentElement.classList.toggle("light", mode !== "dark");
   document.documentElement.style.colorScheme = mode === "dark" ? "dark" : "light";
+  document.body.style.backgroundColor = "var(--background)";
+  document.body.style.color = "var(--foreground)";
 }
 
 function navigate(path) {
@@ -667,6 +687,14 @@ function renderSettings() {
           </div>
         </div>
 
+        <div class="rounded-xl border border-border bg-card p-6 flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold">Shortcuts &amp; Keybinds</h2>
+            <p class="text-sm text-muted-foreground">View and configure Windows keyboard &amp; mouse shortcuts for the canvas and IDE.</p>
+          </div>
+          <button data-nav="/shortcuts" class="shrink-0 rounded-lg border border-border px-3.5 py-2 text-sm font-medium hover:bg-accent cursor-pointer">Open Shortcuts</button>
+        </div>
+
         <div class="rounded-xl border border-border bg-card p-6 space-y-5">
           <div class="flex items-center gap-4">
             <div class="flex size-14 items-center justify-center rounded-full bg-muted text-lg font-semibold">${esc(initials)}</div>
@@ -686,6 +714,58 @@ function renderSettings() {
               <p class="text-xs text-muted-foreground">Stored locally in your offline profile.</p>
             </div>
             <button id="save-profile-btn" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 cursor-pointer">Save profile</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+function renderShortcuts() {
+  const kb = getKeybinds();
+  const toggleRow = (id, title, desc, checked) => `
+    <label class="flex items-center justify-between gap-4 rounded-lg border border-border p-4 cursor-pointer hover:bg-accent/30">
+      <div>
+        <div class="text-sm font-semibold">${esc(title)}</div>
+        <div class="text-xs text-muted-foreground">${esc(desc)}</div>
+      </div>
+      <input id="${id}" type="checkbox" ${checked ? "checked" : ""} class="size-4 accent-primary cursor-pointer" />
+    </label>
+  `;
+  const refRow = (keys, action) => `
+    <div class="flex items-center justify-between gap-4 py-2.5 text-sm">
+      <span class="text-muted-foreground">${esc(action)}</span>
+      <kbd class="rounded border border-border bg-muted px-2 py-0.5 text-xs font-mono font-medium">${esc(keys)}</kbd>
+    </div>
+  `;
+  return `
+    <div class="h-full overflow-y-auto p-6 md:p-10">
+      <div class="mx-auto max-w-3xl space-y-6">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <button data-nav="/settings" class="mb-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">${ICONS.back} Back to Settings</button>
+            <h1 class="text-2xl font-bold tracking-tight">Windows Keybinds</h1>
+            <p class="text-sm text-muted-foreground">Keyboard and mouse shortcuts for the canvas board and code IDE.</p>
+          </div>
+          <button id="reset-keybinds-btn" class="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent cursor-pointer">Reset defaults</button>
+        </div>
+
+        <div class="rounded-xl border border-border bg-card p-6 space-y-3">
+          <h2 class="text-base font-semibold">Canvas &amp; IDE Toggles</h2>
+          ${toggleRow("kb-ctrl-zoom", "Ctrl / Cmd + Scroll to Zoom", "Zoom the canvas board between 10% and 400% using the scroll wheel.", kb.ctrlScrollZoom)}
+          ${toggleRow("kb-space-pan", "Hand Tool / Pan Drag", "Drag on empty canvas to pan smoothly across your board.", kb.spacePan)}
+          ${toggleRow("kb-ctrl-save", "Ctrl + S in Code IDE", "Save the currently open code file in Project Vault with Ctrl+S.", kb.ctrlSaveIde)}
+        </div>
+
+        <div class="rounded-xl border border-border bg-card p-6 space-y-2">
+          <h2 class="text-base font-semibold mb-2">Keyboard &amp; Mouse Reference</h2>
+          <div class="divide-y divide-border">
+            ${refRow("Double-Click", "Add sticky note on canvas / Edit note")}
+            ${refRow("Drag Edge Dot", "Connect two notes with an arrow")}
+            ${refRow("Ctrl + Scroll", "Zoom canvas (10% - 400%)")}
+            ${refRow("Ctrl + Z / Ctrl + Y", "Undo / Redo board changes")}
+            ${refRow("Ctrl + S", "Save active file in Code IDE")}
           </div>
         </div>
       </div>
@@ -992,6 +1072,7 @@ function render() {
   else if (path.startsWith("/projects/")) mainHtml = renderProjectVault();
   else if (path === "/files") mainHtml = renderFilesList();
   else if (path === "/settings") mainHtml = renderSettings();
+  else if (path === "/shortcuts") mainHtml = renderShortcuts();
   else mainHtml = renderHome();
 
   app.innerHTML = `${renderSidebar()}<main class="min-w-0 flex-1 overflow-hidden bg-background">${mainHtml}</main>`;
@@ -1252,6 +1333,25 @@ function wireEvents() {
     };
   }
 
+  const kbCtrlZoom = document.getElementById("kb-ctrl-zoom");
+  if (kbCtrlZoom) kbCtrlZoom.onchange = () => { const kb = getKeybinds(); kb.ctrlScrollZoom = kbCtrlZoom.checked; saveKeybinds(kb); toast("Keybind updated"); };
+  const kbSpacePan = document.getElementById("kb-space-pan");
+  if (kbSpacePan) kbSpacePan.onchange = () => { const kb = getKeybinds(); kb.spacePan = kbSpacePan.checked; saveKeybinds(kb); toast("Keybind updated"); };
+  const kbCtrlSave = document.getElementById("kb-ctrl-save");
+  if (kbCtrlSave) kbCtrlSave.onchange = () => { const kb = getKeybinds(); kb.ctrlSaveIde = kbCtrlSave.checked; saveKeybinds(kb); toast("Keybind updated"); };
+  const resetKb = document.getElementById("reset-keybinds-btn");
+  if (resetKb) resetKb.onclick = () => { saveKeybinds({ ...DEFAULT_KEYBINDS }); render(); toast("Keybinds reset"); };
+
+  const codeEd = document.getElementById("vault-code-editor");
+  if (codeEd) {
+    codeEd.onkeydown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && getKeybinds().ctrlSaveIde) {
+        e.preventDefault();
+        document.getElementById("vault-save-code")?.click();
+      }
+    };
+  }
+
   wireProjectVaultEvents();
   wireBoardEvents();
 }
@@ -1480,7 +1580,7 @@ function wireBoardEvents() {
   });
 
   vp.onwheel = (e) => {
-    if (e.ctrlKey || e.metaKey) {
+    if ((e.ctrlKey || e.metaKey) && getKeybinds().ctrlScrollZoom) {
       e.preventDefault();
       const delta = e.deltaY < 0 ? 10 : -10;
       b.zoom = Math.max(10, Math.min(400, (b.zoom || 100) + delta));
