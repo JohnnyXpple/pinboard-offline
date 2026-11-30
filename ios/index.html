@@ -2,7 +2,7 @@
 <html lang="en-US" dir="ltr" class="overscroll-y-none">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PinBoard" />
@@ -12,10 +12,28 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    html, body, #app {
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
       height: 100%;
       margin: 0;
+      padding: 0;
+      overflow: hidden;
       -webkit-tap-highlight-color: transparent;
+    }
+    #app {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    input, textarea, select {
+      font-size: 16px;
+    }
+    @media (min-width: 768px) {
+      input, textarea, select {
+        font-size: inherit;
+      }
     }
     .board-canvas-bg {
       background-color: var(--background);
@@ -113,7 +131,7 @@
   </style>
 </head>
 <body class="bg-background text-foreground antialiased">
-  <div id="app" class="flex h-screen w-screen overflow-hidden"></div>
+  <div id="app" class="flex h-full w-full overflow-hidden"></div>
   <div id="modal-root"></div>
   <div id="toast-root"></div>
   <script type="module" src="/app.js"></script>

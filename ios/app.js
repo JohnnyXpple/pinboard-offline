@@ -293,16 +293,16 @@ function renderMobileTabBar() {
   const isSettings = path === "/settings";
 
   const tab = (active, icon, label, href) => `
-    <button data-nav="${href}" class="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium cursor-pointer ${
+    <button data-nav="${href}" class="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium cursor-pointer ${
       active ? "text-primary" : "text-muted-foreground"
     }">
       <span>${icon}</span>
-      <span>${esc(label)}</span>
+      <span class="truncate max-w-full">${esc(label)}</span>
     </button>
   `;
 
   return `
-    <nav class="ios-tabbar shrink-0 border-t border-border bg-card/95 backdrop-blur">
+    <nav class="ios-tabbar w-full shrink-0 border-t border-border bg-card/95 backdrop-blur">
       ${tab(isHome, ICONS.home, "Home", "/")}
       ${tab(isBoards, ICONS.boards, "Boards", "/boards")}
       ${tab(isProjects, ICONS.projects, "Projects", "/projects")}
@@ -320,10 +320,10 @@ function renderHome() {
   const maxLang = Math.max(1, ...d.files_by_language.map((l) => l.count));
 
   return `
-    <div class="h-full overflow-y-auto p-6 md:p-10">
+    <div class="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-10">
       <div class="mx-auto max-w-5xl space-y-6">
         <div>
-          <h1 class="text-3xl font-bold tracking-tight">Welcome back, ${esc(name)}</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Welcome back, ${esc(name)}</h1>
           <p class="mt-1 text-sm text-primary">${esc(today)} &middot; What you worked on last, and what your vault holds.</p>
         </div>
 
@@ -436,7 +436,7 @@ function renderBoardsList() {
     !q || b.name.toLowerCase().includes(q) || (b.description || "").toLowerCase().includes(q)
   );
   return `
-    <div class="h-full overflow-y-auto p-6 md:p-10">
+    <div class="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-10">
       <div class="mx-auto max-w-5xl space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <h1 class="text-2xl font-bold tracking-tight">Boards</h1>
@@ -477,7 +477,7 @@ function renderProjectsList() {
     !q || p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q)
   );
   return `
-    <div class="h-full overflow-y-auto p-6 md:p-10">
+    <div class="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-10">
       <div class="mx-auto max-w-5xl space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <h1 class="text-2xl font-bold tracking-tight">Projects</h1>
@@ -489,8 +489,8 @@ function renderProjectsList() {
           <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
           <input id="projects-search" type="search" value="${esc(state.projectQuery)}" placeholder="Search projects" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         </div>
-        <div class="overflow-hidden rounded-xl border border-border bg-card">
-          <table class="w-full text-left text-sm">
+        <div class="w-full overflow-x-auto rounded-xl border border-border bg-card">
+          <table class="w-full min-w-[520px] text-left text-sm">
             <thead class="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th class="px-4 py-3 font-medium">Name</th>
@@ -535,7 +535,7 @@ function renderFilesList() {
 
   const rec = state.selectedFileRecord;
   return `
-    <div class="h-full overflow-y-auto p-6 md:p-10">
+    <div class="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-10">
       <div class="mx-auto max-w-5xl space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <h1 class="text-2xl font-bold tracking-tight">Project files</h1>
@@ -558,8 +558,8 @@ function renderFilesList() {
           </select>
         </div>
 
-        <div class="overflow-hidden rounded-xl border border-border bg-card">
-          <table class="w-full text-left text-sm">
+        <div class="w-full overflow-x-auto rounded-xl border border-border bg-card">
+          <table class="w-full min-w-[520px] text-left text-sm">
             <thead class="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th class="px-4 py-3 font-medium">File Name</th>
@@ -658,7 +658,7 @@ function renderSettings() {
   const initials = ((s.user_name || "J")[0] || "J").toUpperCase();
 
   return `
-    <div class="h-full overflow-y-auto p-6 md:p-10">
+    <div class="h-full overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-10">
       <div class="mx-auto max-w-3xl space-y-6">
         <div>
           <h1 class="text-2xl font-bold tracking-tight">Settings</h1>
@@ -1037,7 +1037,7 @@ function render() {
   else if (path === "/settings") mainHtml = renderSettings();
   else mainHtml = renderHome();
 
-  app.innerHTML = `${renderSidebar()}<main class="ios-safe-top min-w-0 flex-1 overflow-hidden bg-background">${mainHtml}</main>${renderMobileTabBar()}`;
+  app.innerHTML = `${renderSidebar()}<main class="ios-safe-top min-w-0 w-full flex-1 overflow-hidden bg-background">${mainHtml}</main>${renderMobileTabBar()}`;
   wireEvents();
 }
 
