@@ -1,12 +1,12 @@
 import { localApi, exportBackup, importBackup } from "/local_db.js";
 
 const THEMES = [
-  { id: "cork-ink", label: "Cork and ink", swatches: ["oklch(0.965 0.012 85)", "oklch(0.86 0.04 65)", "oklch(0.37 0.11 255)", "oklch(0.94 0.08 95)"] },
-  { id: "sea-sand", label: "Sea and sand", swatches: ["oklch(0.96 0.02 90)", "oklch(0.91 0.03 200)", "oklch(0.45 0.07 200)", "oklch(0.95 0.06 95)"] },
-  { id: "plum-bone", label: "Plum and bone", swatches: ["oklch(0.965 0.015 95)", "oklch(0.91 0.03 310)", "oklch(0.45 0.09 310)", "oklch(0.95 0.06 100)"] },
-  { id: "moss-clay", label: "Moss and clay", swatches: ["oklch(0.96 0.02 95)", "oklch(0.91 0.035 130)", "oklch(0.45 0.09 130)", "oklch(0.95 0.065 95)"] },
-  { id: "indigo-saffron", label: "Indigo and saffron", swatches: ["oklch(0.97 0.004 260)", "oklch(0.92 0.015 260)", "oklch(0.38 0.14 265)", "oklch(0.96 0.08 95)"] },
-  { id: "rose-slate", label: "Rose and slate", swatches: ["oklch(0.965 0.015 15)", "oklch(0.91 0.03 15)", "oklch(0.42 0.03 250)", "oklch(0.95 0.05 95)"] },
+  { id: "cork-ink", label: "Cork and ink", swatches: ["#f0eadf", "#d4b896", "#2b4fa8", "#eec96b"] },
+  { id: "sea-sand", label: "Sea and sand", swatches: ["#ecf0ee", "#c8d6dd", "#3f7a8a", "#edd99c"] },
+  { id: "plum-bone", label: "Plum and bone", swatches: ["#f0e9f0", "#d0b8d8", "#6e3a80", "#ede0a5"] },
+  { id: "moss-clay", label: "Moss and clay", swatches: ["#eceee6", "#c0d4b4", "#3f6e3a", "#ede0a5"] },
+  { id: "indigo-saffron", label: "Indigo and saffron", swatches: ["#eef0f8", "#d4d8ec", "#2e3a8c", "#eed88a"] },
+  { id: "rose-slate", label: "Rose and slate", swatches: ["#f0e8e8", "#dcc0c0", "#585068", "#ede0a5"] },
 ];
 
 const LANGUAGES = [
@@ -324,6 +324,7 @@ function renderMobileTabBar() {
     }">
       <span>${icon}</span>
       <span class="truncate max-w-full">${esc(label)}</span>
+      ${active ? '<span style="width:4px;height:4px;border-radius:50%;background:var(--primary);margin-top:2px"></span>' : '<span style="width:4px;height:4px;margin-top:2px"></span>'}
     </button>
   `;
 
@@ -992,41 +993,41 @@ function renderBoardCanvas() {
 
   return `
     <div id="board-viewport" class="relative h-full w-full overflow-hidden board-canvas-bg select-none">
-      <div class="pointer-events-auto absolute top-3 right-3 left-3 z-30 flex flex-nowrap md:flex-wrap overflow-x-auto items-center gap-1.5 rounded-xl border border-border bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
-        <button data-nav="/boards" class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium hover:bg-accent cursor-pointer">${ICONS.back} Boards</button>
-        <span class="mx-1 h-4 w-px bg-border"></span>
-        <span class="text-sm font-semibold truncate max-w-[180px]">${esc(b.name)}</span>
-        <span class="mx-1 h-4 w-px bg-border"></span>
-        ${toolBtn("hand", ICONS.hand, "Hand (Pan)")}
-        ${toolBtn("select", ICONS.pointer, "Select notes")}
-        ${toolBtn("pen", ICONS.pen, "Pen")}
-        ${toolBtn("highlighter", ICONS.highlighter, "Highlighter")}
-        ${toolBtn("marker", ICONS.marker, "Marker")}
-        ${toolBtn("eraser", ICONS.eraser, "Eraser")}
-        <span class="mx-1 h-4 w-px bg-border"></span>
-        <button id="board-add-sticky" title="Add Sticky note" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">${ICONS.sticky}</button>
-        <button id="board-add-text" title="Add Text card" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">${ICONS.text}</button>
-        <label title="Add Image" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">
-          ${ICONS.image}
-          <input id="board-add-image-input" type="file" accept="image/*" class="hidden" />
-        </label>
-        <button id="board-add-link" title="Add Link card" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">${ICONS.link}</button>
-        <span class="mx-1 h-4 w-px bg-border"></span>
-        <div class="flex items-center gap-1.5">
-          ${INK_COLORS.map((c) => `
-            <button data-board-ink="${c.id}" class="size-4 rounded-full border cursor-pointer ${state.boardInk === c.id ? "ring-2 ring-primary ring-offset-1" : "border-black/20"}" style="background:${c.hex}"></button>
-          `).join("")}
+      <div class="pointer-events-auto absolute top-3 right-3 left-3 z-30 rounded-xl border border-border bg-card/95 px-2.5 py-2 shadow-lg backdrop-blur" style="max-width:100%">
+        <div class="flex items-center gap-1 mb-1.5">
+          <button data-nav="/boards" class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium hover:bg-accent cursor-pointer shrink-0">${ICONS.back}</button>
+          <span class="text-sm font-semibold truncate flex-1 min-w-0">${esc(b.name)}</span>
+          <span id="board-save-status" class="shrink-0 text-xs text-muted-foreground">${esc(state.boardSaveLabel)}</span>
         </div>
-        <input id="board-stroke-width" type="range" min="1" max="16" value="${state.boardStrokeWidth}" class="ml-1 w-16 accent-primary" title="Stroke size" />
-        <span class="mx-1 h-4 w-px bg-border"></span>
-        <button id="board-undo" title="Undo" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent cursor-pointer ${state.boardUndo.length ? "" : "opacity-40"}">${ICONS.undo}</button>
-        <button id="board-redo" title="Redo" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent cursor-pointer ${state.boardRedo.length ? "" : "opacity-40"}">${ICONS.redo}</button>
-        <span class="mx-1 h-4 w-px bg-border"></span>
-        <button id="board-zoom-out" title="Zoom out" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer">${ICONS.minus}</button>
-        <button id="board-zoom-reset" title="Reset to 100%" class="rounded-md px-1.5 py-0.5 text-xs font-medium hover:bg-accent cursor-pointer">${Math.round(b.zoom || 100)}%</button>
-        <button id="board-zoom-in" title="Zoom in" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer">${ICONS.plus}</button>
-        <button id="board-zoom-fit" title="Fit all notes" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer">${ICONS.fit}</button>
-        <span id="board-save-status" class="ml-auto pl-2 text-xs text-muted-foreground">${esc(state.boardSaveLabel)}</span>
+        <div class="flex items-center gap-1 overflow-x-auto" style="-webkit-overflow-scrolling:touch">
+          ${toolBtn("hand", ICONS.hand, "Hand")}
+          ${toolBtn("select", ICONS.pointer, "Select")}
+          ${toolBtn("pen", ICONS.pen, "Pen")}
+          ${toolBtn("highlighter", ICONS.highlighter, "HL")}
+          ${toolBtn("marker", ICONS.marker, "Marker")}
+          ${toolBtn("eraser", ICONS.eraser, "Eraser")}
+          <span class="mx-0.5 h-4 w-px bg-border shrink-0"></span>
+          <button id="board-add-sticky" title="Add Sticky" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.sticky}</button>
+          <button id="board-add-text" title="Text" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.text}</button>
+          <label title="Image" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">
+            ${ICONS.image}
+            <input id="board-add-image-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <button id="board-add-link" title="Link" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.link}</button>
+          <span class="mx-0.5 h-4 w-px bg-border shrink-0"></span>
+          ${INK_COLORS.map((c) => `
+            <button data-board-ink="${c.id}" class="size-4 shrink-0 rounded-full border cursor-pointer ${state.boardInk === c.id ? "ring-2 ring-primary ring-offset-1" : "border-black/20"}" style="background:${c.hex}"></button>
+          `).join("")}
+          <input id="board-stroke-width" type="range" min="1" max="16" value="${state.boardStrokeWidth}" class="w-16 shrink-0 accent-primary" title="Stroke size" />
+          <span class="mx-0.5 h-4 w-px bg-border shrink-0"></span>
+          <button id="board-undo" title="Undo" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0 ${state.boardUndo.length ? "" : "opacity-40"}">${ICONS.undo}</button>
+          <button id="board-redo" title="Redo" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0 ${state.boardRedo.length ? "" : "opacity-40"}">${ICONS.redo}</button>
+          <span class="mx-0.5 h-4 w-px bg-border shrink-0"></span>
+          <button id="board-zoom-out" title="Zoom out" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.minus}</button>
+          <button id="board-zoom-reset" title="Reset" class="rounded-md px-1.5 py-0.5 text-xs font-medium hover:bg-accent cursor-pointer shrink-0">${Math.round(b.zoom || 100)}%</button>
+          <button id="board-zoom-in" title="Zoom in" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.plus}</button>
+          <button id="board-zoom-fit" title="Fit all" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.fit}</button>
+        </div>
       </div>
 
       <div id="board-world" class="absolute top-0 left-0 origin-top-left" style="transform:translate(${b.pan_x}px, ${b.pan_y}px) scale(${scale})">
