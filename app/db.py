@@ -178,8 +178,8 @@ class Database:
             underline_pts = json.dumps([[42, 224], [85, 221], [132, 226], [178, 222], [228, 225], [262, 223]])
             circle_pts = json.dumps([[468, 315], [590, 308], [712, 325], [716, 410], [690, 492], [585, 498], [476, 484], [462, 398], [470, 320]])
             strokes = [
-                ("xrsc5I3AtkFRi2", "h9spqcjfHZV8Q3", "marker", "ink-2", 8, underline_pts),
-                ("oj8A2NV9PkYNuQ", "h9spqcjfHZV8Q3", "pen", "ink-1", 3, circle_pts),
+                ("xrsc5I3AtkFRi2", "h9spqcjfHZV8Q3", "marker", "ink-2", 8, 9000, underline_pts),
+                ("oj8A2NV9PkYNuQ", "h9spqcjfHZV8Q3", "pen", "ink-1", 3, 9000, circle_pts),
             ]
             conn.executemany(
                 "INSERT INTO board_strokes(id, board_id, tool, color, width, z_order, points_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
