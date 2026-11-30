@@ -50,6 +50,12 @@
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
+    .stroke-sel {
+      filter: drop-shadow(0 0 3px var(--primary)) drop-shadow(0 0 1px var(--primary));
+    }
+    .-rotate-90 { transform: rotate(-90deg); }
+    .transition-transform { transition: transform 0.15s ease; }
+    .drop-target-active { background-color: color-mix(in oklch, var(--primary) 18%, transparent); outline: 1px dashed var(--primary); }
 
     /* ── Missing Tailwind utilities (not in pre-compiled styles.css) ── */
     .pl-9  { padding-left: 2.25rem; }

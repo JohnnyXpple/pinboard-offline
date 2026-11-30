@@ -78,6 +78,7 @@ class Database:
                     tool TEXT NOT NULL DEFAULT 'pen',
                     color TEXT NOT NULL DEFAULT 'ink-1',
                     width REAL NOT NULL DEFAULT 3,
+                    z_order INTEGER NOT NULL DEFAULT 9000,
                     points_json TEXT NOT NULL DEFAULT '[]'
                 );
 
@@ -113,6 +114,9 @@ class Database:
 
     def _seed_if_empty(self) -> None:
         with self._connect() as conn:
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(board_strokes)").fetchall()]
+            if "z_order" not in cols:
+                conn.execute("ALTER TABLE board_strokes ADD COLUMN z_order INTEGER NOT NULL DEFAULT 9000")
             has_settings = conn.execute("SELECT COUNT(*) FROM settings").fetchone()[0]
             if has_settings == 0:
                 defaults = [
@@ -178,7 +182,7 @@ class Database:
                 ("oj8A2NV9PkYNuQ", "h9spqcjfHZV8Q3", "pen", "ink-1", 3, circle_pts),
             ]
             conn.executemany(
-                "INSERT INTO board_strokes(id, board_id, tool, color, width, points_json) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO board_strokes(id, board_id, tool, color, width, z_order, points_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 strokes,
             )
 
@@ -378,6 +382,7 @@ class Database:
                             s.get("tool", "pen"),
                             s.get("color", "ink-1"),
                             float(s.get("width", 3)),
+                            int(s.get("z_order", 9000)),
                             json.dumps(s.get("points", [])),
                         ),
                     )

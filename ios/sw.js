@@ -1,4 +1,4 @@
-const CACHE_NAME = "pinboard-ios-v6";
+const CACHE_NAME = "pinboard-ios-v7";
 const ASSETS = [
   "/",
   "/index.html",

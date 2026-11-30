@@ -77,6 +77,10 @@ const ICONS = {
   x: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
   dots: `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>`,
   sun: `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+  folder: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`,
+  folderOpen: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>`,
+  chevronRight: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`,
+  chevronDown: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`,
   moon: `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
 };
 
@@ -100,12 +104,39 @@ const state = {
   boardStrokeWidth: 3,
   boardSaveLabel: "Saved",
   selectedItemId: null,
+  selectedStrokeId: null,
+  boardDrawOver: true,
   activeProject: null,
   projectOpenTabs: [],
   projectActiveTab: "README.md",
   projectFileFilter: "",
+  expandedFolders: {},
+  explorerCollapsed: false,
   readmeEditMode: false,
 };
+
+
+function calcNoteFontSize(it) {
+  const scale = Math.min((it.width || 220) / 220, (it.height || 160) / 160);
+  return Math.max(11, Math.min(42, Math.round(14 * scale)));
+}
+
+function getProjectFolders(pid) {
+  try {
+    const all = JSON.parse(localStorage.getItem("pinboard_folders_v1") || "{}");
+    return Array.isArray(all[pid]) ? all[pid] : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveProjectFolders(pid, list) {
+  try {
+    const all = JSON.parse(localStorage.getItem("pinboard_folders_v1") || "{}");
+    all[pid] = Array.from(new Set(list.filter(Boolean)));
+    localStorage.setItem("pinboard_folders_v1", JSON.stringify(all));
+  } catch {}
+}
 
 function esc(str) {
   return String(str ?? "")
@@ -958,32 +989,73 @@ function renderProjectVault() {
 
       <div class="relative flex min-h-0 flex-1">
         <aside class="${state.mobileExplorerOpen ? "flex absolute inset-y-0 left-0 z-40 bg-card shadow-xl" : "hidden"} md:static md:flex w-60 shrink-0 flex-col border-r border-border bg-muted/20">
-          <div class="flex items-center justify-between px-3 py-2.5">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Explorer</span>
-            <button id="vault-new-file-btn" class="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer" title="New file">${ICONS.plus}</button>
+          <div class="flex items-center justify-between px-2 py-2 border-b border-border/60">
+            <button id="vault-toggle-explorer-header" class="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer">
+              <span class="transition-transform ${state.explorerCollapsed ? "-rotate-90" : ""}">${ICONS.chevronDown}</span>
+              <span>Explorer</span>
+            </button>
+            <div class="flex items-center gap-0.5">
+              <button id="vault-new-folder-btn" class="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer" title="New folder">${ICONS.folder}</button>
+              <button id="vault-new-file-btn" class="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer" title="New file">${ICONS.plus}</button>
+            </div>
           </div>
-          <div class="px-2.5 pb-2">
+          ${state.explorerCollapsed ? `<div class="p-3 text-xs text-muted-foreground">Explorer collapsed</div>` : `
+          <div class="px-2.5 py-2">
             <input id="vault-file-filter" type="search" value="${esc(state.projectFileFilter)}" placeholder="Filter files" class="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs outline-none" />
           </div>
-          <div class="flex-1 overflow-y-auto px-1.5 space-y-0.5 text-sm">
-            ${!"readme.md".includes(fq) && fq ? "" : `
-              <button data-vault-open="README.md" class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium cursor-pointer ${
-                state.projectActiveTab === "README.md" ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"
-              }">
-                <span class="text-primary">${ICONS.files}</span>
-                <span class="truncate">README.md</span>
-              </button>
-            `}
-            ${visibleFiles.map((f) => `
-              <div class="group flex items-center rounded-md ${state.projectActiveTab === f.file_name ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"}">
-                <button data-vault-open="${esc(f.file_name)}" class="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-xs font-medium cursor-pointer">
-                  <span class="size-2 shrink-0 rounded-full" style="background:${langColor(f.language)}"></span>
-                  <span class="truncate">${esc(f.file_name)}</span>
-                </button>
-                <button data-vault-del-file="${esc(f.id)}" class="mr-1 hidden rounded p-1 text-muted-foreground hover:text-destructive group-hover:block cursor-pointer" title="Delete">${ICONS.trash}</button>
-              </div>
-            `).join("")}
-          </div>
+          <div id="vault-explorer-drop-root" data-drop-folder="" class="flex-1 overflow-y-auto px-1 pb-4 space-y-0.5 text-sm">
+            ${(() => {
+              const folders = {};
+              getProjectFolders(p.id).forEach((d) => { if (!fq || d.toLowerCase().includes(fq)) folders[d] = []; });
+              const rootFiles = [];
+              visibleFiles.forEach((f) => {
+                const parts = f.file_name.split("/");
+                if (parts.length > 1) {
+                  const dir = parts.slice(0, -1).join("/");
+                  if (!folders[dir]) folders[dir] = [];
+                  folders[dir].push(f);
+                } else {
+                  rootFiles.push(f);
+                }
+              });
+              const renderFile = (f, indent) => `
+                <div class="group flex items-center rounded-md ${state.projectActiveTab === f.file_name ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"}" draggable="true" data-drag-file="${esc(f.id)}">
+                  <button data-vault-open="${esc(f.file_name)}" class="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-xs font-medium cursor-pointer" style="padding-left:${indent}rem">
+                    <span class="size-2 shrink-0 rounded-full" style="background:${langColor(f.language)}"></span>
+                    <span class="truncate">${esc(f.file_name.split("/").pop())}</span>
+                  </button>
+                  <button data-vault-move-file="${esc(f.id)}" class="rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer" title="Move to folder">${ICONS.folder}</button>
+                  <button data-vault-del-file="${esc(f.id)}" class="mr-1 rounded p-1 text-muted-foreground hover:text-destructive cursor-pointer" title="Delete">${ICONS.trash}</button>
+                </div>
+              `;
+              let html = "";
+              if (!"readme.md".includes(fq) && fq) {} else {
+                html += `
+                  <button data-vault-open="README.md" class="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium cursor-pointer ${
+                    state.projectActiveTab === "README.md" ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"
+                  }">
+                    <span class="text-primary">${ICONS.files}</span>
+                    <span class="truncate">README.md</span>
+                  </button>
+                `;
+              }
+              Object.keys(folders).sort().forEach((dir) => {
+                const expanded = state.expandedFolders[dir] !== false;
+                html += `
+                  <div>
+                    <button data-toggle-folder="${esc(dir)}" data-drop-folder="${esc(dir)}" class="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium hover:bg-accent/50 cursor-pointer">
+                      <span class="shrink-0 text-muted-foreground transition-transform ${expanded ? "" : "-rotate-90"}">${ICONS.chevronDown}</span>
+                      <span class="shrink-0" style="color:#eab308">${expanded ? ICONS.folderOpen : ICONS.folder}</span>
+                      <span class="truncate">${esc(dir)}</span>
+                    </button>
+                    ${expanded ? folders[dir].map((f) => renderFile(f, 2)).join("") : ""}
+                  </div>
+                `;
+              });
+              rootFiles.forEach((f) => { html += renderFile(f, 0.625); });
+              return html;
+            })()}
+          </div>`}
         </aside>
 
         <section class="flex min-w-0 flex-1 flex-col bg-background">
@@ -1102,11 +1174,18 @@ function renderBoardCanvas() {
           <button id="board-zoom-reset" title="Reset" class="rounded-md px-1.5 py-0.5 text-xs font-medium hover:bg-accent cursor-pointer shrink-0">${Math.round(b.zoom || 100)}%</button>
           <button id="board-zoom-in" title="Zoom in" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.plus}</button>
           <button id="board-zoom-fit" title="Fit all" class="rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer shrink-0">${ICONS.fit}</button>
+          <span class="mx-0.5 h-4 w-px bg-border shrink-0"></span>
+          <button id="board-draw-layer" title="Toggle drawing layer" class="shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium hover:bg-accent cursor-pointer">${state.boardDrawOver ? "Over" : "Under"}</button>
+          ${(state.selectedItemId || state.selectedStrokeId) ? `
+            <button id="board-layer-front" title="Bring to Front" class="shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium hover:bg-accent cursor-pointer">Front</button>
+            <button id="board-layer-back" title="Send to Back" class="shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium hover:bg-accent cursor-pointer">Back</button>
+            <button id="board-sel-delete" title="Delete selected" class="shrink-0 rounded-md p-1 text-destructive hover:bg-destructive/10 cursor-pointer">${ICONS.trash}</button>
+          ` : ""}
         </div>
       </div>
 
       <div id="board-world" class="absolute top-0 left-0 origin-top-left" style="transform:translate(${b.pan_x}px, ${b.pan_y}px) scale(${scale})">
-        <svg id="board-svg-layer" class="pointer-events-none absolute top-0 left-0 overflow-visible" width="1" height="1">
+        <svg id="board-svg-back" class="pointer-events-none absolute top-0 left-0 overflow-visible" style="z-index:0" width="1" height="1">
           <defs>
             <marker id="board-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" class="fill-ink-1"></path>
@@ -1114,9 +1193,9 @@ function renderBoardCanvas() {
           </defs>
           ${b.connections.map((c) => {
             const f = b.items.find((i) => i.id === c.from_item);
-            const t = b.items.find((i) => i.id === c.to_item);
-            if (!f || !t) return "";
-            const d = getConnCoords(f, t);
+            const ti = b.items.find((i) => i.id === c.to_item);
+            if (!f || !ti) return "";
+            const d = getConnCoords(f, ti);
             return `
               <g>
                 <path d="${d}" fill="none" stroke="transparent" stroke-width="14" class="pointer-events-auto cursor-pointer" data-del-conn="${esc(c.id)}"></path>
@@ -1124,15 +1203,14 @@ function renderBoardCanvas() {
               </g>
             `;
           }).join("")}
-          ${b.strokes.map((s) => {
+          ${b.strokes.filter((s) => (s.z_order ?? 9000) < 5000).map((s) => {
             const d = renderStrokePath(s.points);
             const ink = INK_COLORS.find((c) => c.id === s.color) || INK_COLORS[0];
             const op = s.tool === "highlighter" ? 0.35 : 1;
             const sw = s.tool === "highlighter" ? Math.max(12, s.width * 2.5) : s.width;
-            return `<path d="${d}" fill="none" stroke="${ink.hex}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" data-stroke-id="${esc(s.id)}" class="pointer-events-auto"></path>`;
+            const selCls = state.selectedStrokeId === s.id ? "stroke-sel" : "";
+            return `<path d="${d}" fill="none" stroke="${ink.hex}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" data-stroke-id="${esc(s.id)}" class="pointer-events-auto cursor-pointer ${selCls}"></path>`;
           }).join("")}
-          <path id="temp-stroke-path" d="" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path id="temp-conn-path" d="" fill="none" stroke-width="2" stroke-dasharray="5 4" class="stroke-ink-1"></path>
         </svg>
 
         ${b.items.map((it) => {
@@ -1171,11 +1249,23 @@ function renderBoardCanvas() {
           return `
             <div data-item-id="${esc(it.id)}" style="width:${it.width}px;height:${it.height}px;transform:translate(${it.x}px,${it.y}px);z-index:${it.z_order}" class="group absolute top-0 left-0 flex flex-col overflow-hidden rounded-sm ${colorCls} ${it.pinned ? "cursor-default" : "cursor-move"} ${sel}">
               <div class="absolute top-1.5 right-1.5 z-10 flex items-center gap-0.5">${pinBtn}${delBtn}</div>
-              <p class="h-full overflow-hidden p-3 text-sm break-words whitespace-pre-wrap">${esc(it.text)}</p>
+              <p class="h-full overflow-hidden p-3 break-words whitespace-pre-wrap" style="font-size:${calcNoteFontSize(it)}px;line-height:1.35">${esc(it.text)}</p>
               ${handles}
             </div>
           `;
         }).join("")}
+        <svg id="board-svg-front" class="pointer-events-none absolute top-0 left-0 overflow-visible" style="z-index:9000" width="1" height="1">
+          ${b.strokes.filter((s) => (s.z_order ?? 9000) >= 5000).map((s) => {
+            const d = renderStrokePath(s.points);
+            const ink = INK_COLORS.find((c) => c.id === s.color) || INK_COLORS[0];
+            const op = s.tool === "highlighter" ? 0.35 : 1;
+            const sw = s.tool === "highlighter" ? Math.max(12, s.width * 2.5) : s.width;
+            const selCls = state.selectedStrokeId === s.id ? "stroke-sel" : "";
+            return `<path d="${d}" fill="none" stroke="${ink.hex}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" data-stroke-id="${esc(s.id)}" class="pointer-events-auto cursor-pointer ${selCls}"></path>`;
+          }).join("")}
+          <path id="temp-stroke-path" d="" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path id="temp-conn-path" d="" fill="none" stroke-width="2" stroke-dasharray="5 4" class="stroke-ink-1"></path>
+        </svg>
       </div>
 
       <div class="hidden sm:block pointer-events-none absolute right-4 bottom-4 z-20 h-28 w-44 overflow-hidden rounded-lg border border-border bg-card/85 shadow-md backdrop-blur">
@@ -1537,6 +1627,118 @@ function wireProjectVaultEvents() {
   if (!state.activeProject) return;
   const p = state.activeProject;
 
+  const toggleExpHdr = document.getElementById("vault-toggle-explorer-header");
+  if (toggleExpHdr) toggleExpHdr.onclick = () => { state.explorerCollapsed = !state.explorerCollapsed; render(); };
+
+  const newFolderBtn = document.getElementById("vault-new-folder-btn");
+  if (newFolderBtn) newFolderBtn.onclick = () => {
+    showModal("New folder", `
+      <input name="folder_name" required placeholder="e.g. src/utils" class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+    `, (form) => {
+      const dir = form.folder_name.value.trim().replace(/^\/+|\/+$/g, "");
+      if (!dir) return;
+      const list = getProjectFolders(p.id);
+      list.push(dir);
+      saveProjectFolders(p.id, list);
+      state.expandedFolders[dir] = true;
+      state.explorerCollapsed = false;
+      render();
+      toast(`Folder "${dir}" created`);
+    });
+  };
+
+  document.querySelectorAll("[data-toggle-folder]").forEach((btn) => {
+    btn.onclick = () => {
+      const dir = btn.dataset.toggleFolder;
+      state.expandedFolders[dir] = state.expandedFolders[dir] === false;
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-vault-move-file]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const f = p.files.find((x) => x.id === btn.dataset.vaultMoveFile);
+      if (!f) return;
+      const allDirs = Array.from(new Set([
+        ...getProjectFolders(p.id),
+        ...p.files.map((x) => x.file_name.includes("/") ? x.file_name.split("/").slice(0, -1).join("/") : "").filter(Boolean),
+      ])).sort();
+      const base = f.file_name.split("/").pop();
+      showModal(`Move ${base}`, `
+        <select name="target_dir" class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+          <option value="">/ (Root)</option>
+          ${allDirs.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("")}
+        </select>
+      `, async (form) => {
+        const dir = form.target_dir.value;
+        const nextName = dir ? `${dir}/${base}` : base;
+        await api("POST", `/api/files/${f.id}/save`, { file_name: nextName });
+        state.projectOpenTabs = state.projectOpenTabs.map((tb) => tb === f.file_name ? nextName : tb);
+        if (state.projectActiveTab === f.file_name) state.projectActiveTab = nextName;
+        state.activeProject = await api("GET", `/api/projects/${p.id}`);
+        render();
+        toast("File moved");
+      });
+    };
+  });
+
+  document.querySelectorAll("[data-drag-file]").forEach((row) => {
+    row.ondragstart = (e) => {
+      e.dataTransfer.setData("text/pinboard-file-id", row.dataset.dragFile);
+      e.dataTransfer.effectAllowed = "move";
+    };
+  });
+
+  document.querySelectorAll("[data-drop-folder]").forEach((target) => {
+    target.ondragover = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      target.classList.add("drop-target-active");
+    };
+    target.ondragleave = (e) => {
+      e.stopPropagation();
+      target.classList.remove("drop-target-active");
+    };
+    target.ondrop = async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      target.classList.remove("drop-target-active");
+      const dir = target.dataset.dropFolder || "";
+      const fid = e.dataTransfer.getData("text/pinboard-file-id");
+      if (fid) {
+        const f = p.files.find((x) => x.id === fid);
+        if (!f) return;
+        const base = f.file_name.split("/").pop();
+        const nextName = dir ? `${dir}/${base}` : base;
+        if (nextName === f.file_name) return;
+        await api("POST", `/api/files/${f.id}/save`, { file_name: nextName });
+        state.projectOpenTabs = state.projectOpenTabs.map((tb) => tb === f.file_name ? nextName : tb);
+        if (state.projectActiveTab === f.file_name) state.projectActiveTab = nextName;
+        if (dir) state.expandedFolders[dir] = true;
+        state.activeProject = await api("GET", `/api/projects/${p.id}`);
+        render();
+        toast(`Moved to ${dir || "root"}`);
+      } else if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        for (const file of e.dataTransfer.files) {
+          const text = await file.text();
+          const nextName = dir ? `${dir}/${file.name}` : file.name;
+          await api("POST", "/api/files", {
+            project_id: p.id,
+            file_name: nextName,
+            language: detectLanguage(file.name),
+            description: "",
+            content: text,
+          });
+        }
+        if (dir) state.expandedFolders[dir] = true;
+        state.activeProject = await api("GET", `/api/projects/${p.id}`);
+        render();
+        toast(`Uploaded into ${dir || "root"}`);
+      }
+    };
+  });
+
   const newFileBtn = document.getElementById("vault-new-file-btn");
   if (newFileBtn) newFileBtn.onclick = () => openNewFileModal(p.id);
 
@@ -1821,6 +2023,50 @@ function wireBoardEvents() {
   document.getElementById("board-zoom-out").onclick = () => setZoom((b.zoom || 100) - 15);
   document.getElementById("board-zoom-in").onclick = () => setZoom((b.zoom || 100) + 15);
   document.getElementById("board-zoom-reset").onclick = () => setZoom(100);
+  const drawLayerBtn = document.getElementById("board-draw-layer");
+  if (drawLayerBtn) drawLayerBtn.onclick = () => { state.boardDrawOver = !state.boardDrawOver; render(); toast(state.boardDrawOver ? "Drawing over notes" : "Drawing under notes"); };
+  const layerFrontBtn = document.getElementById("board-layer-front");
+  if (layerFrontBtn) layerFrontBtn.onclick = () => {
+    pushBoardUndo();
+    if (state.selectedItemId) {
+      const it = b.items.find((x) => x.id === state.selectedItemId);
+      if (it) it.z_order = Math.max(9500, ...b.items.map((x) => x.z_order || 1)) + 1;
+    } else if (state.selectedStrokeId) {
+      const st = b.strokes.find((x) => x.id === state.selectedStrokeId);
+      if (st) st.z_order = 9000;
+    }
+    scheduleBoardSave();
+    render();
+  };
+  const layerBackBtn = document.getElementById("board-layer-back");
+  if (layerBackBtn) layerBackBtn.onclick = () => {
+    pushBoardUndo();
+    if (state.selectedItemId) {
+      const it = b.items.find((x) => x.id === state.selectedItemId);
+      if (it) it.z_order = 1;
+    } else if (state.selectedStrokeId) {
+      const st = b.strokes.find((x) => x.id === state.selectedStrokeId);
+      if (st) st.z_order = 0;
+    }
+    scheduleBoardSave();
+    render();
+  };
+  const selDelBtn = document.getElementById("board-sel-delete");
+  if (selDelBtn) selDelBtn.onclick = () => {
+    pushBoardUndo();
+    if (state.selectedItemId) {
+      const id = state.selectedItemId;
+      b.items = b.items.filter((x) => x.id !== id);
+      b.connections = b.connections.filter((c) => c.from_item !== id && c.to_item !== id);
+      state.selectedItemId = null;
+    } else if (state.selectedStrokeId) {
+      b.strokes = b.strokes.filter((x) => x.id !== state.selectedStrokeId);
+      state.selectedStrokeId = null;
+    }
+    scheduleBoardSave();
+    render();
+  };
+
   document.getElementById("board-zoom-fit").onclick = () => {
     if (!b.items.length) { b.pan_x = 120; b.pan_y = 120; setZoom(100); return; }
     const minX = Math.min(...b.items.map((i) => i.x));
@@ -2012,7 +2258,12 @@ function wireBoardEvents() {
         it.width = Math.max(120, Math.round(sw0 + (ev.clientX - startX) / s));
         it.height = Math.max(80, Math.round(sh0 + (ev.clientY - startY) / s));
         const card = vp.querySelector(`[data-item-id="${it.id}"]`);
-        if (card) { card.style.width = `${it.width}px`; card.style.height = `${it.height}px`; }
+        if (card) {
+          card.style.width = `${it.width}px`;
+          card.style.height = `${it.height}px`;
+          const pEl = card.querySelector("p");
+          if (pEl) pEl.style.fontSize = `${calcNoteFontSize(it)}px`;
+        }
       };
       const up = () => {
         window.removeEventListener("pointermove", move);
@@ -2025,10 +2276,42 @@ function wireBoardEvents() {
       return;
     }
 
+    if (e.target.dataset.strokeId && state.boardTool === "select") {
+      const sObj = b.strokes.find((x) => x.id === e.target.dataset.strokeId);
+      state.selectedStrokeId = e.target.dataset.strokeId;
+      state.selectedItemId = null;
+      if (sObj) {
+        pushBoardUndo();
+        const startX = e.clientX, startY = e.clientY;
+        const origPts = sObj.points.map((pt) => [pt[0], pt[1]]);
+        const pathEl = e.target;
+        let moved = false;
+        const move = (ev) => {
+          const dx = Math.round((ev.clientX - startX) / s);
+          const dy = Math.round((ev.clientY - startY) / s);
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
+          sObj.points = origPts.map((pt) => [pt[0] + dx, pt[1] + dy]);
+          pathEl.setAttribute("d", renderStrokePath(sObj.points));
+        };
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          if (!moved) state.boardUndo.pop();
+          else scheduleBoardSave();
+          render();
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      } else {
+        render();
+      }
+      return;
+    }
     const card = e.target.closest("[data-item-id]");
     if (card && state.boardTool === "select") {
       const it = b.items.find((x) => x.id === card.dataset.itemId);
       state.selectedItemId = it.id;
+      state.selectedStrokeId = null;
       if (it.pinned) return;
       pushBoardUndo();
       const startX = e.clientX, startY = e.clientY, ix0 = it.x, iy0 = it.y;
@@ -2067,7 +2350,7 @@ function wireBoardEvents() {
           pushBoardUndo();
           b.strokes.push({
             id: "s_" + Math.random().toString(36).slice(2, 10),
-            tool: state.boardTool, color: state.boardInk, width: state.boardStrokeWidth, points: pts,
+            tool: state.boardTool, color: state.boardInk, width: state.boardStrokeWidth, z_order: state.boardDrawOver ? 9000 : 0, points: pts,
           });
           scheduleBoardSave();
           render();
