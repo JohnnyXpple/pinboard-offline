@@ -1,0 +1,8 @@
+{
+  "appId": "com.pinboard.offline",
+  "appName": "PinBoard",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  }
+}
