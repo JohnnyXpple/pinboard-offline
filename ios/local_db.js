@@ -261,7 +261,7 @@ export async function localApi(method, url, body = null) {
   if (method === "POST") {
     const data = body || {};
     if (path === "/api/settings") {
-      for (const k of ["theme", "color_mode", "user_name", "user_email"]) {
+      for (const k of ["theme", "color_mode", "user_name", "user_email", "canvas_grid", "default_zoom", "editor_font_size"]) {
         if (k in data && data[k] !== undefined && data[k] !== null) {
           db.settings[k] = String(data[k]);
         }

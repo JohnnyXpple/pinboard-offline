@@ -217,7 +217,7 @@ class Database:
             return {r["key"]: r["value"] for r in rows}
 
     def update_settings(self, data: dict) -> dict:
-        allowed = {"theme", "color_mode", "user_name", "user_email"}
+        allowed = {"theme", "color_mode", "user_name", "user_email", "canvas_grid", "default_zoom", "editor_font_size"}
         with self._connect() as conn:
             for k, v in data.items():
                 if k in allowed and v is not None:

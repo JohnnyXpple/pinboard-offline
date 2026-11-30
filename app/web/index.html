@@ -77,6 +77,14 @@
     .hover\:border-primary\/50:hover { border-color: color-mix(in oklch, var(--primary) 50%, transparent); }
     .focus\:ring-2:focus { box-shadow: 0 0 0 2px var(--ring, var(--primary)); }
     .focus\:ring-ring:focus { --tw-ring-color: var(--ring); }
+    .divide-y > :not(:first-child) { border-top-width: 1px; border-top-style: solid; }
+    .divide-border > :not(:first-child) { border-color: var(--border); }
+    .space-y-5 > :not(:first-child) { margin-top: 1.25rem; }
+    .bg-accent\/20 { background-color: color-mix(in oklch, var(--accent) 20%, transparent); }
+    .bg-accent\/30 { background-color: color-mix(in oklch, var(--accent) 30%, transparent); }
+    .ring-primary\/40 { --tw-ring-color: color-mix(in oklch, var(--primary) 40%, transparent); box-shadow: 0 0 0 2px var(--tw-ring-color); }
+    .hover\:bg-accent\/20:hover { background-color: color-mix(in oklch, var(--accent) 20%, transparent); }
+    .hover\:bg-accent\/30:hover { background-color: color-mix(in oklch, var(--accent) 30%, transparent); }
   </style>
 </head>
 <body class="bg-background text-foreground antialiased">

@@ -707,16 +707,44 @@ function renderSettings() {
             ${THEMES.map((t) => {
               const active = (s.theme || "indigo-saffron") === t.id;
               return `
-                <button data-pick-theme="${t.id}" class="flex flex-col gap-3 rounded-xl border p-4 text-left transition cursor-pointer ${
+                <button data-pick-theme="${t.id}" class="w-full flex flex-col gap-3 rounded-xl border p-4 text-left transition cursor-pointer ${
                   active ? "border-primary ring-2 ring-primary/40 bg-accent/30" : "border-border hover:bg-accent/20"
                 }">
-                  <div class="grid grid-cols-4 gap-2">
-                    ${t.swatches.map((c) => `<span class="h-7 rounded-md border border-black/10" style="background:${c}"></span>`).join("")}
+                  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.5rem;width:100%">
+                    ${t.swatches.map((c) => `<span style="display:block;width:100%;height:1.75rem;border-radius:0.375rem;border:1px solid rgba(0,0,0,0.12);background:${c}"></span>`).join("")}
                   </div>
                   <span class="text-sm font-medium">${esc(t.label)}</span>
                 </button>
               `;
             }).join("")}
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-border bg-card p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-semibold">Canvas &amp; Editor Preferences</h2>
+            <p class="text-sm text-muted-foreground">Customize your board canvas and code editor defaults.</p>
+          </div>
+          <label class="flex items-center justify-between gap-4 rounded-lg border border-border p-3.5 cursor-pointer hover:bg-accent/20">
+            <div class="min-w-0">
+              <div class="text-sm font-medium">Show canvas dot grid</div>
+              <div class="text-xs text-muted-foreground">Display subtle dot pattern on the infinite canvas background.</div>
+            </div>
+            <input id="pref-canvas-grid" type="checkbox" ${s.canvas_grid !== "false" ? "checked" : ""} class="size-5 shrink-0 accent-primary cursor-pointer" />
+          </label>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <label class="text-sm font-medium">Default board zoom</label>
+              <select id="pref-default-zoom" class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                ${["50", "75", "100", "125", "150"].map((z) => `<option value="${z}" ${(s.default_zoom || "100") === z ? "selected" : ""}>${z}%</option>`).join("")}
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-sm font-medium">Code editor font size</label>
+              <select id="pref-editor-font" class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                ${["12", "13", "14", "16"].map((fs) => `<option value="${fs}" ${(s.editor_font_size || "13") === fs ? "selected" : ""}>${fs}px</option>`).join("")}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -956,7 +984,7 @@ function renderProjectVault() {
                     <button id="vault-save-code" class="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 cursor-pointer">Save</button>
                   </div>
                 </div>
-                <textarea id="vault-code-editor" spellcheck="false" class="code-editor-area min-h-[420px] flex-1 w-full rounded-xl border border-border bg-card p-4 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-ring">${esc(activeFile.content)}</textarea>
+                <textarea id="vault-code-editor" spellcheck="false" style="font-size:${Number(state.settings.editor_font_size || 13)}px" class="code-editor-area min-h-[420px] flex-1 w-full rounded-xl border border-border bg-card p-4 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-ring">${esc(activeFile.content)}</textarea>
               </div>
             ` : `<div class="text-sm text-muted-foreground">Select a file from Explorer.</div>`}
           </div>
@@ -986,13 +1014,13 @@ function renderBoardCanvas() {
   if (!b) return `<div class="p-8 text-sm text-muted-foreground">Board not found.</div>`;
   const scale = (b.zoom || 100) / 100;
   const toolBtn = (id, icon, title) => `
-    <button data-board-tool="${id}" title="${title}" class="rounded-md p-1.5 cursor-pointer transition ${
+    <button data-board-tool="${id}" title="${title}" class="shrink-0 rounded-md p-1.5 cursor-pointer transition ${
       state.boardTool === id ? "bg-accent text-accent-foreground ring-1 ring-border" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
     }">${icon}</button>
   `;
 
   return `
-    <div id="board-viewport" class="relative h-full w-full overflow-hidden board-canvas-bg select-none">
+    <div id="board-viewport" class="relative h-full w-full overflow-hidden ${state.settings.canvas_grid !== "false" ? "board-canvas-bg" : "bg-background"} select-none">
       <div class="pointer-events-auto absolute top-3 right-3 left-3 z-30 rounded-xl border border-border bg-card/95 px-2.5 py-2 shadow-lg backdrop-blur" style="max-width:100%">
         <div class="flex items-center gap-1 mb-1.5">
           <button data-nav="/boards" class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium hover:bg-accent cursor-pointer shrink-0">${ICONS.back}</button>
@@ -1398,6 +1426,28 @@ function wireEvents() {
       } catch (err) {
         toast("Invalid backup file");
       }
+    };
+  }
+
+  const prefGrid = document.getElementById("pref-canvas-grid");
+  if (prefGrid) {
+    prefGrid.onchange = async () => {
+      state.settings = await api("POST", "/api/settings", { canvas_grid: prefGrid.checked ? "true" : "false" });
+      toast("Canvas grid updated");
+    };
+  }
+  const prefZoom = document.getElementById("pref-default-zoom");
+  if (prefZoom) {
+    prefZoom.onchange = async () => {
+      state.settings = await api("POST", "/api/settings", { default_zoom: prefZoom.value });
+      toast("Default zoom updated");
+    };
+  }
+  const prefEditorFont = document.getElementById("pref-editor-font");
+  if (prefEditorFont) {
+    prefEditorFont.onchange = async () => {
+      state.settings = await api("POST", "/api/settings", { editor_font_size: prefEditorFont.value });
+      toast("Editor font size updated");
     };
   }
 
