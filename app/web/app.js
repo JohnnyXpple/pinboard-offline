@@ -163,10 +163,30 @@ function toast(msg) {
 }
 
 const DEFAULT_KEYBINDS = {
+  wheelBehavior: "zoom-pan",
   ctrlScrollZoom: true,
   spacePan: true,
   ctrlSaveIde: true,
+  saveKey: "Ctrl+S",
+  undoKey: "Ctrl+Z",
+  redoKey: "Ctrl+Y",
+  addNoteBind: "Double-Click",
 };
+
+function formatKeyCombo(e) {
+  const parts = [];
+  if (e.ctrlKey || e.metaKey) parts.push("Ctrl");
+  if (e.altKey) parts.push("Alt");
+  if (e.shiftKey) parts.push("Shift");
+  const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  if (!["Control", "Alt", "Shift", "Meta"].includes(k)) parts.push(k);
+  return parts.join("+");
+}
+
+function matchesKeybind(e, combo) {
+  if (!combo) return false;
+  return formatKeyCombo(e).toLowerCase() === String(combo).toLowerCase();
+}
 
 function getKeybinds() {
   try {
@@ -439,8 +459,8 @@ function renderBoardsList() {
           </button>
         </div>
         <div class="relative max-w-sm">
-          <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
-          <input id="boards-search" type="search" value="${esc(state.boardQuery)}" placeholder="Search boards" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+          <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
+          <input id="boards-search" type="search" value="${esc(state.boardQuery)}" placeholder="Search boards" class="h-9 w-full rounded-lg border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         </div>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           ${list.map((b) => `
@@ -480,8 +500,8 @@ function renderProjectsList() {
           </button>
         </div>
         <div class="relative max-w-sm">
-          <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
-          <input id="projects-search" type="search" value="${esc(state.projectQuery)}" placeholder="Search projects" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+          <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
+          <input id="projects-search" type="search" value="${esc(state.projectQuery)}" placeholder="Search projects" class="h-9 w-full rounded-lg border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         </div>
         <div class="overflow-hidden rounded-xl border border-border bg-card">
           <table class="w-full text-left text-sm">
@@ -539,8 +559,8 @@ function renderFilesList() {
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <div class="relative min-w-[220px] flex-1 max-w-sm">
-            <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
-            <input id="files-search" type="search" value="${esc(state.fileQuery)}" placeholder="Search project files" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
+            <input id="files-search" type="search" value="${esc(state.fileQuery)}" placeholder="Search project files" class="h-9 w-full rounded-lg border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
           </div>
           <select id="files-lang-filter" class="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none">
             <option value="">Any language</option>
@@ -781,19 +801,51 @@ function renderShortcuts() {
 
         <div class="rounded-xl border border-border bg-card p-6 space-y-3">
           <h2 class="text-base font-semibold">Canvas &amp; IDE Toggles</h2>
-          ${toggleRow("kb-ctrl-zoom", "Ctrl / Cmd + Scroll to Zoom", "Zoom the canvas board between 10% and 400% using the scroll wheel.", kb.ctrlScrollZoom)}
           ${toggleRow("kb-space-pan", "Hand Tool / Pan Drag", "Drag on empty canvas to pan smoothly across your board.", kb.spacePan)}
-          ${toggleRow("kb-ctrl-save", "Ctrl + S in Code IDE", "Save the currently open code file in Project Vault with Ctrl+S.", kb.ctrlSaveIde)}
+          ${toggleRow("kb-ctrl-save", "Save Shortcut in Code IDE", "Use your custom Save keybind in Project Vault to save the active file.", kb.ctrlSaveIde)}
         </div>
 
-        <div class="rounded-xl border border-border bg-card p-6 space-y-2">
-          <h2 class="text-base font-semibold mb-2">Keyboard &amp; Mouse Reference</h2>
+        <div class="rounded-xl border border-border bg-card p-6 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold">Editable Keybinds</h2>
+            <p class="text-xs text-muted-foreground">Click any shortcut button and press a new key combination, or pick a mouse/scroll mode.</p>
+          </div>
           <div class="divide-y divide-border">
-            ${refRow("Double-Click", "Add sticky note on canvas / Edit note")}
-            ${refRow("Drag Edge Dot", "Connect two notes with an arrow")}
-            ${refRow("Ctrl + Scroll", "Zoom canvas (10% - 400%)")}
-            ${refRow("Ctrl + Z / Ctrl + Y", "Undo / Redo board changes")}
-            ${refRow("Ctrl + S", "Save active file in Code IDE")}
+            <div class="flex items-center justify-between gap-4 py-3 text-sm">
+              <div>
+                <div class="font-medium">Scroll Wheel Action</div>
+                <div class="text-xs text-muted-foreground">Zoom in/out and pan the canvas board with the scroll wheel.</div>
+              </div>
+              <select id="kb-wheel-behavior" class="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium">
+                <option value="zoom-pan" ${kb.wheelBehavior === "zoom-pan" ? "selected" : ""}>Scroll = Zoom, Ctrl/Shift+Scroll = Pan</option>
+                <option value="pan-ctrl-zoom" ${kb.wheelBehavior === "pan-ctrl-zoom" ? "selected" : ""}>Scroll = Pan, Ctrl+Scroll = Zoom</option>
+                <option value="disabled" ${kb.wheelBehavior === "disabled" ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-4 py-3 text-sm">
+              <div>
+                <div class="font-medium">Add / Edit Sticky Note</div>
+                <div class="text-xs text-muted-foreground">Gesture on canvas or note card to create or edit.</div>
+              </div>
+              <select id="kb-add-note" class="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium">
+                <option value="Double-Click" ${kb.addNoteBind === "Double-Click" ? "selected" : ""}>Double-Click</option>
+                <option value="Alt+Click" ${kb.addNoteBind === "Alt+Click" ? "selected" : ""}>Alt + Click</option>
+                <option value="Disabled" ${kb.addNoteBind === "Disabled" ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
+            ${[
+              ["undoKey", "Undo Board Changes", "Step backward through board edits."],
+              ["redoKey", "Redo Board Changes", "Step forward through undone board edits."],
+              ["saveKey", "Save Active File in Code IDE", "Save the open file in Project Vault."],
+            ].map(([prop, title, desc]) => `
+              <div class="flex items-center justify-between gap-4 py-3 text-sm">
+                <div>
+                  <div class="font-medium">${esc(title)}</div>
+                  <div class="text-xs text-muted-foreground">${esc(desc)}</div>
+                </div>
+                <button data-rebind-key="${prop}" class="min-w-[110px] rounded-md border border-border bg-muted px-3 py-1.5 text-xs font-mono font-medium hover:bg-accent cursor-pointer">${esc(kb[prop] || DEFAULT_KEYBINDS[prop])}</button>
+              </div>
+            `).join("")}
           </div>
         </div>
       </div>
@@ -1383,24 +1435,61 @@ function wireEvents() {
     };
   }
 
-  const kbCtrlZoom = document.getElementById("kb-ctrl-zoom");
-  if (kbCtrlZoom) kbCtrlZoom.onchange = () => { const kb = getKeybinds(); kb.ctrlScrollZoom = kbCtrlZoom.checked; saveKeybinds(kb); toast("Keybind updated"); };
+  const kbWheel = document.getElementById("kb-wheel-behavior");
+  if (kbWheel) kbWheel.onchange = () => { const kb = getKeybinds(); kb.wheelBehavior = kbWheel.value; saveKeybinds(kb); toast("Scroll wheel keybind updated"); };
+  const kbAddNote = document.getElementById("kb-add-note");
+  if (kbAddNote) kbAddNote.onchange = () => { const kb = getKeybinds(); kb.addNoteBind = kbAddNote.value; saveKeybinds(kb); toast("Note keybind updated"); };
   const kbSpacePan = document.getElementById("kb-space-pan");
   if (kbSpacePan) kbSpacePan.onchange = () => { const kb = getKeybinds(); kb.spacePan = kbSpacePan.checked; saveKeybinds(kb); toast("Keybind updated"); };
   const kbCtrlSave = document.getElementById("kb-ctrl-save");
   if (kbCtrlSave) kbCtrlSave.onchange = () => { const kb = getKeybinds(); kb.ctrlSaveIde = kbCtrlSave.checked; saveKeybinds(kb); toast("Keybind updated"); };
+  document.querySelectorAll("[data-rebind-key]").forEach((btn) => {
+    btn.onclick = () => {
+      const prop = btn.dataset.rebindKey;
+      btn.textContent = "Press keys...";
+      const onKey = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
+        const combo = formatKeyCombo(e);
+        if (combo) {
+          const kb = getKeybinds();
+          kb[prop] = combo;
+          saveKeybinds(kb);
+          toast(`Keybind set to ${combo}`);
+        }
+        window.removeEventListener("keydown", onKey, true);
+        render();
+      };
+      window.addEventListener("keydown", onKey, true);
+    };
+  });
   const resetKb = document.getElementById("reset-keybinds-btn");
   if (resetKb) resetKb.onclick = () => { saveKeybinds({ ...DEFAULT_KEYBINDS }); render(); toast("Keybinds reset"); };
 
   const codeEd = document.getElementById("vault-code-editor");
   if (codeEd) {
     codeEd.onkeydown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && getKeybinds().ctrlSaveIde) {
+      const kb = getKeybinds();
+      if (kb.ctrlSaveIde && matchesKeybind(e, kb.saveKey)) {
         e.preventDefault();
         document.getElementById("vault-save-code")?.click();
       }
     };
   }
+
+  window.onkeydown = (e) => {
+    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (!state.activeBoard) return;
+    const kb = getKeybinds();
+    if (matchesKeybind(e, kb.undoKey)) {
+      e.preventDefault();
+      document.getElementById("board-undo")?.click();
+    } else if (matchesKeybind(e, kb.redoKey)) {
+      e.preventDefault();
+      document.getElementById("board-redo")?.click();
+    }
+  };
 
   wireProjectVaultEvents();
   wireBoardEvents();
@@ -1630,16 +1719,56 @@ function wireBoardEvents() {
   });
 
   vp.onwheel = (e) => {
-    if ((e.ctrlKey || e.metaKey) && getKeybinds().ctrlScrollZoom) {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 10 : -10;
-      b.zoom = Math.max(10, Math.min(400, (b.zoom || 100) + delta));
+    const kb = getKeybinds();
+    if (kb.wheelBehavior === "disabled") return;
+    e.preventDefault();
+
+    const applyTransform = () => {
+      const world = document.getElementById("board-world");
+      if (world) world.style.transform = `translate(${b.pan_x}px, ${b.pan_y}px) scale(${(b.zoom || 100) / 100})`;
+      const zLbl = document.getElementById("board-zoom-reset");
+      if (zLbl) zLbl.textContent = `${Math.round(b.zoom || 100)}%`;
       scheduleBoardSave();
-      render();
+    };
+
+    const doZoom = () => {
+      const rect = vp.getBoundingClientRect();
+      const originX = e.clientX - rect.left;
+      const originY = e.clientY - rect.top;
+      const z0 = b.zoom || 100;
+      const step = e.deltaY < 0 ? 10 : -10;
+      const z1 = Math.max(10, Math.min(400, z0 + step));
+      const s0 = z0 / 100;
+      const s1 = z1 / 100;
+      b.zoom = z1;
+      b.pan_x = Math.round(originX - ((originX - (b.pan_x || 0)) / s0) * s1);
+      b.pan_y = Math.round(originY - ((originY - (b.pan_y || 0)) / s0) * s1);
+      applyTransform();
+    };
+
+    const doPan = () => {
+      if (e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+        b.pan_x = Math.round((b.pan_x || 0) - e.deltaY);
+      } else {
+        b.pan_x = Math.round((b.pan_x || 0) - e.deltaX);
+        b.pan_y = Math.round((b.pan_y || 0) - e.deltaY);
+      }
+      applyTransform();
+    };
+
+    if (kb.wheelBehavior === "pan-ctrl-zoom") {
+      if (e.ctrlKey || e.metaKey) doZoom();
+      else doPan();
+    } else {
+      // Default "zoom-pan": Scroll zooms in/out, Ctrl/Alt/Shift+Scroll (or horizontal swipe) pans
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) doPan();
+      else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) doPan();
+      else doZoom();
     }
   };
 
   vp.ondblclick = (e) => {
+    if (getKeybinds().addNoteBind !== "Double-Click") return;
     if (e.target.closest("[data-item-id]")) {
       const card = e.target.closest("[data-item-id]");
       const it = b.items.find((x) => x.id === card.dataset.itemId);
@@ -1677,6 +1806,21 @@ function wireBoardEvents() {
 
   vp.onpointerdown = (e) => {
     if (e.target.closest("button") || e.target.closest("a") || e.target.closest("input") || e.target.closest("label")) return;
+    if (e.altKey && getKeybinds().addNoteBind === "Alt+Click" && !e.target.closest("[data-item-id]")) {
+      const rect2 = vp.getBoundingClientRect();
+      const s2 = (b.zoom || 100) / 100;
+      const x = Math.round((e.clientX - rect2.left - b.pan_x) / s2 - 110);
+      const y = Math.round((e.clientY - rect2.top - b.pan_y) / s2 - 80);
+      pushBoardUndo();
+      b.items.push({
+        id: "it_" + Math.random().toString(36).slice(2, 12),
+        type: "sticky", text: "New note", color: "yellow",
+        x, y, width: 220, height: 160, z_order: b.items.length + 1, pinned: false, image: null, url: "", link_title: "",
+      });
+      scheduleBoardSave();
+      render();
+      return;
+    }
     const rect = vp.getBoundingClientRect();
     const s = (b.zoom || 100) / 100;
     const toWorld = (cx, cy) => [(cx - rect.left - b.pan_x) / s, (cy - rect.top - b.pan_y) / s];

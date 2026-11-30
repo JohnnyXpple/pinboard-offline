@@ -164,6 +164,10 @@ const DEFAULT_TOUCHBINDS = {
   twoFingerPan: true,
   doubleTapNote: true,
   singleFingerHandPan: true,
+  doubleTapCanvasAction: "sticky",
+  doubleTapItemAction: "edit",
+  longPressAction: "sticky",
+  wheelBehavior: "zoom-pan",
 };
 
 function getTouchBinds() {
@@ -472,8 +476,8 @@ function renderBoardsList() {
           </button>
         </div>
         <div class="relative max-w-sm">
-          <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
-          <input id="boards-search" type="search" value="${esc(state.boardQuery)}" placeholder="Search boards" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+          <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
+          <input id="boards-search" type="search" value="${esc(state.boardQuery)}" placeholder="Search boards" class="h-9 w-full rounded-lg border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         </div>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           ${list.map((b) => `
@@ -513,8 +517,8 @@ function renderProjectsList() {
           </button>
         </div>
         <div class="relative max-w-sm">
-          <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
-          <input id="projects-search" type="search" value="${esc(state.projectQuery)}" placeholder="Search projects" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+          <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
+          <input id="projects-search" type="search" value="${esc(state.projectQuery)}" placeholder="Search projects" class="h-9 w-full rounded-lg border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
         </div>
         <div class="w-full overflow-x-auto rounded-xl border border-border bg-card">
           <table class="w-full min-w-[520px] text-left text-sm">
@@ -572,8 +576,8 @@ function renderFilesList() {
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <div class="relative min-w-[220px] flex-1 max-w-sm">
-            <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
-            <input id="files-search" type="search" value="${esc(state.fileQuery)}" placeholder="Search project files" class="h-9 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+            <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground">${ICONS.search}</span>
+            <input id="files-search" type="search" value="${esc(state.fileQuery)}" placeholder="Search project files" class="h-9 w-full rounded-lg border border-input bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
           </div>
           <select id="files-lang-filter" class="h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none">
             <option value="">Any language</option>
@@ -834,14 +838,57 @@ function renderShortcuts() {
           ${toggleRow("tb-single-pan", "Single-Finger Pan (Hand Tool)", "Drag with one finger when the Hand tool is active.", tb.singleFingerHandPan)}
         </div>
 
-        <div class="rounded-xl border border-border bg-card p-5 space-y-2">
-          <h2 class="text-base font-semibold mb-2">iPhone Gesture Guide</h2>
+        <div class="rounded-xl border border-border bg-card p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-semibold">Editable TouchBinds</h2>
+            <p class="text-xs text-muted-foreground">Customize what each touch or trackpad gesture does on the canvas.</p>
+          </div>
           <div class="divide-y divide-border">
-            ${refRow("2-Finger Pinch", "Zoom canvas in & out")}
-            ${refRow("2-Finger Drag", "Pan around canvas")}
-            ${refRow("Double-Tap", "Add or edit sticky note")}
-            ${refRow("Tap Note -> Drag Dot", "Connect two notes with an arrow")}
-            ${refRow("1-Finger Drag (Pen)", "Sketch ink / highlighter / marker")}
+            <div class="flex items-center justify-between gap-3 py-3 text-sm">
+              <div class="min-w-0">
+                <div class="font-medium">Double-Tap Empty Canvas</div>
+                <div class="text-xs text-muted-foreground">Action when double-tapping blank space.</div>
+              </div>
+              <select id="tb-dbl-canvas" class="h-8 shrink-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium">
+                <option value="sticky" ${tb.doubleTapCanvasAction === "sticky" ? "selected" : ""}>Add Sticky Note</option>
+                <option value="text" ${tb.doubleTapCanvasAction === "text" ? "selected" : ""}>Add Text Note</option>
+                <option value="reset-zoom" ${tb.doubleTapCanvasAction === "reset-zoom" ? "selected" : ""}>Reset Zoom (100%)</option>
+                <option value="disabled" ${tb.doubleTapCanvasAction === "disabled" ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-3 text-sm">
+              <div class="min-w-0">
+                <div class="font-medium">Double-Tap Note</div>
+                <div class="text-xs text-muted-foreground">Action when double-tapping an existing note.</div>
+              </div>
+              <select id="tb-dbl-item" class="h-8 shrink-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium">
+                <option value="edit" ${tb.doubleTapItemAction === "edit" ? "selected" : ""}>Edit Note</option>
+                <option value="delete" ${tb.doubleTapItemAction === "delete" ? "selected" : ""}>Delete Note</option>
+                <option value="disabled" ${tb.doubleTapItemAction === "disabled" ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-3 text-sm">
+              <div class="min-w-0">
+                <div class="font-medium">Long-Press Empty Canvas</div>
+                <div class="text-xs text-muted-foreground">Hold one finger for 0.5s on blank space.</div>
+              </div>
+              <select id="tb-long-press" class="h-8 shrink-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium">
+                <option value="sticky" ${tb.longPressAction === "sticky" ? "selected" : ""}>Add Sticky Note</option>
+                <option value="text" ${tb.longPressAction === "text" ? "selected" : ""}>Add Text Note</option>
+                <option value="disabled" ${tb.longPressAction === "disabled" ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-3 text-sm">
+              <div class="min-w-0">
+                <div class="font-medium">Scroll Wheel (Mouse/Trackpad)</div>
+                <div class="text-xs text-muted-foreground">Behavior when scrolling on external mouse or trackpad.</div>
+              </div>
+              <select id="tb-wheel-behavior" class="h-8 shrink-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium">
+                <option value="zoom-pan" ${tb.wheelBehavior === "zoom-pan" ? "selected" : ""}>Scroll = Zoom, Ctrl+Scroll = Pan</option>
+                <option value="pan-ctrl-zoom" ${tb.wheelBehavior === "pan-ctrl-zoom" ? "selected" : ""}>Scroll = Pan, Ctrl+Scroll = Zoom</option>
+                <option value="disabled" ${tb.wheelBehavior === "disabled" ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
           </div>
         </div>
       </div>
@@ -1471,6 +1518,14 @@ function wireEvents() {
   if (tbDouble) tbDouble.onchange = () => { const tb = getTouchBinds(); tb.doubleTapNote = tbDouble.checked; saveTouchBinds(tb); toast("TouchBind updated"); };
   const tbSinglePan = document.getElementById("tb-single-pan");
   if (tbSinglePan) tbSinglePan.onchange = () => { const tb = getTouchBinds(); tb.singleFingerHandPan = tbSinglePan.checked; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbDblCanvas = document.getElementById("tb-dbl-canvas");
+  if (tbDblCanvas) tbDblCanvas.onchange = () => { const tb = getTouchBinds(); tb.doubleTapCanvasAction = tbDblCanvas.value; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbDblItem = document.getElementById("tb-dbl-item");
+  if (tbDblItem) tbDblItem.onchange = () => { const tb = getTouchBinds(); tb.doubleTapItemAction = tbDblItem.value; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbLongPress = document.getElementById("tb-long-press");
+  if (tbLongPress) tbLongPress.onchange = () => { const tb = getTouchBinds(); tb.longPressAction = tbLongPress.value; saveTouchBinds(tb); toast("TouchBind updated"); };
+  const tbWheel = document.getElementById("tb-wheel-behavior");
+  if (tbWheel) tbWheel.onchange = () => { const tb = getTouchBinds(); tb.wheelBehavior = tbWheel.value; saveTouchBinds(tb); toast("TouchBind updated"); };
   const resetTb = document.getElementById("reset-touchbinds-btn");
   if (resetTb) resetTb.onclick = () => { saveTouchBinds({ ...DEFAULT_TOUCHBINDS }); render(); toast("TouchBinds reset"); };
 
@@ -1596,8 +1651,32 @@ function wireBoardEvents() {
   let gDist0 = 0, gZoom0 = 100, gMidX0 = 0, gMidY0 = 0, gPanX0 = 0, gPanY0 = 0;
   let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
 
+  let lpTimer = null, lpX = 0, lpY = 0;
+  const clearLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+
   vp.addEventListener("touchstart", (e) => {
+    clearLp();
     const tb = getTouchBinds();
+    if (e.touches.length === 1 && tb.longPressAction !== "disabled" && !e.target.closest("[data-item-id]") && !e.target.closest("button")) {
+      const t = e.touches[0];
+      lpX = t.clientX; lpY = t.clientY;
+      lpTimer = setTimeout(() => {
+        lpTimer = null;
+        if (state.boardTool === "pen" || state.boardTool === "highlighter" || state.boardTool === "marker") return;
+        const rect = vp.getBoundingClientRect();
+        const scale = (b.zoom || 100) / 100;
+        const wx = Math.round((lpX - rect.left - b.pan_x) / scale);
+        const wy = Math.round((lpY - rect.top - b.pan_y) / scale);
+        pushBoardUndo();
+        if (tb.longPressAction === "text") {
+          b.items.push({ id: "it_" + Math.random().toString(36).slice(2, 12), type: "text", x: wx - 90, y: wy - 20, width: 200, height: 60, text: "Text note", color: "yellow", z_order: b.items.length + 1, pinned: false, image: null, url: "", link_title: "" });
+        } else {
+          b.items.push({ id: "it_" + Math.random().toString(36).slice(2, 12), type: "sticky", x: wx - 90, y: wy - 70, width: 220, height: 160, text: "New note", color: "yellow", z_order: b.items.length + 1, pinned: false, image: null, url: "", link_title: "" });
+        }
+        scheduleBoardSave();
+        render();
+      }, 520);
+    }
     if (e.touches.length === 2 && (tb.pinchZoom || tb.twoFingerPan)) {
       e.preventDefault();
       gestureActive = true;
@@ -1612,6 +1691,12 @@ function wireBoardEvents() {
   }, { passive: false });
 
   vp.addEventListener("touchmove", (e) => {
+    if (lpTimer && e.touches.length === 1) {
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - lpX, t.clientY - lpY) > 10) clearLp();
+    } else if (e.touches.length !== 1) {
+      clearLp();
+    }
     if (!gestureActive || e.touches.length !== 2) return;
     const tb = getTouchBinds();
     if (!tb.pinchZoom && !tb.twoFingerPan) return;
@@ -1647,6 +1732,7 @@ function wireBoardEvents() {
   }, { passive: false });
 
   vp.addEventListener("touchend", (e) => {
+    clearLp();
     if (gestureActive && e.touches.length < 2) {
       gestureActive = false;
       scheduleBoardSave();
@@ -1782,19 +1868,67 @@ function wireBoardEvents() {
   });
 
   vp.onwheel = (e) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 10 : -10;
-      b.zoom = Math.max(10, Math.min(400, (b.zoom || 100) + delta));
+    const tb = getTouchBinds();
+    if (tb.wheelBehavior === "disabled") return;
+    e.preventDefault();
+
+    const applyTransform = () => {
+      const world = document.getElementById("board-world");
+      if (world) world.style.transform = `translate(${b.pan_x}px, ${b.pan_y}px) scale(${(b.zoom || 100) / 100})`;
+      const zLbl = document.getElementById("board-zoom-reset");
+      if (zLbl) zLbl.textContent = `${Math.round(b.zoom || 100)}%`;
       scheduleBoardSave();
-      render();
+    };
+
+    const doZoom = () => {
+      const rect = vp.getBoundingClientRect();
+      const originX = e.clientX - rect.left;
+      const originY = e.clientY - rect.top;
+      const z0 = b.zoom || 100;
+      const step = e.deltaY < 0 ? 10 : -10;
+      const z1 = Math.max(10, Math.min(400, z0 + step));
+      const s0 = z0 / 100;
+      const s1 = z1 / 100;
+      b.zoom = z1;
+      b.pan_x = Math.round(originX - ((originX - (b.pan_x || 0)) / s0) * s1);
+      b.pan_y = Math.round(originY - ((originY - (b.pan_y || 0)) / s0) * s1);
+      applyTransform();
+    };
+
+    const doPan = () => {
+      if (e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+        b.pan_x = Math.round((b.pan_x || 0) - e.deltaY);
+      } else {
+        b.pan_x = Math.round((b.pan_x || 0) - e.deltaX);
+        b.pan_y = Math.round((b.pan_y || 0) - e.deltaY);
+      }
+      applyTransform();
+    };
+
+    if (tb.wheelBehavior === "pan-ctrl-zoom") {
+      if (e.ctrlKey || e.metaKey) doZoom();
+      else doPan();
+    } else {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) doPan();
+      else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 2) doPan();
+      else doZoom();
     }
   };
 
   vp.ondblclick = (e) => {
+    const tb = getTouchBinds();
     if (e.target.closest("[data-item-id]")) {
+      if (tb.doubleTapItemAction === "disabled") return;
       const card = e.target.closest("[data-item-id]");
       const it = b.items.find((x) => x.id === card.dataset.itemId);
+      if (it && tb.doubleTapItemAction === "delete") {
+        pushBoardUndo();
+        b.items = b.items.filter((x) => x.id !== it.id);
+        b.connections = b.connections.filter((c) => c.from_item !== it.id && c.to_item !== it.id);
+        scheduleBoardSave();
+        render();
+        return;
+      }
       if (it && (it.type === "sticky" || it.type === "text")) {
         showModal("Edit note", `
           <textarea name="text" rows="5" class="w-full rounded-md border border-input bg-background p-3 text-sm">${esc(it.text)}</textarea>
@@ -1813,6 +1947,13 @@ function wireBoardEvents() {
       }
       return;
     }
+    if (tb.doubleTapCanvasAction === "disabled") return;
+    if (tb.doubleTapCanvasAction === "reset-zoom") {
+      b.zoom = 100;
+      scheduleBoardSave();
+      render();
+      return;
+    }
     const rect = vp.getBoundingClientRect();
     const s = (b.zoom || 100) / 100;
     const x = Math.round((e.clientX - rect.left - b.pan_x) / s - 110);
@@ -1820,8 +1961,11 @@ function wireBoardEvents() {
     pushBoardUndo();
     b.items.push({
       id: "it_" + Math.random().toString(36).slice(2, 12),
-      type: "sticky", text: "New note", color: "yellow",
-      x, y, width: 220, height: 160, z_order: b.items.length + 1, pinned: false, image: null, url: "", link_title: "",
+      type: tb.doubleTapCanvasAction === "text" ? "text" : "sticky",
+      text: tb.doubleTapCanvasAction === "text" ? "Text note" : "New note",
+      color: "yellow",
+      x, y, width: 220, height: tb.doubleTapCanvasAction === "text" ? 60 : 160,
+      z_order: b.items.length + 1, pinned: false, image: null, url: "", link_title: "",
     });
     scheduleBoardSave();
     render();
